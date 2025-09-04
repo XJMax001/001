@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>条形码生成工具</title>
+    <!-- 引入外部资源 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
+    <!-- Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        accent: '#FF6B35',
+                        neutral: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                },
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            }
+            .btn-hover {
+                @apply transition-all duration-300 hover:shadow-lg transform hover:-translate-y-0.5;
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200;
+            }
+            .backdrop-blur {
+                backdrop-filter: blur(8px);
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-cogs text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-dark">
+                    <span class="text-primary">多功能</span>图像工具
+                </h1>
+            </div>
+            
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="#barcode" class="nav-link text-gray-600 hover:text-primary transition-colors">条形码生成</a>
+                <a href="#bg-removal" class="nav-link text-gray-600 hover:text-primary transition-colors">AI抠图工具</a>
+                <a href="#" class="text-gray-600 hover:text-primary transition-colors">
+                    <i class="fa fa-question-circle"></i> 帮助
+                </a>
+            </nav>
+            
+            <button class="md:hidden text-gray-600 focus:outline-none" id="mobile-menu-button">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div class="md:hidden hidden bg-white border-t" id="mobile-menu">
+            <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
+                <a href="#barcode" class="text-gray-600 hover:text-primary py-2 transition-colors">条形码生成</a>
+                <a href="#bg-removal" class="text-gray-600 hover:text-primary py-2 transition-colors">AI抠图工具</a>
+                <a href="#" class="text-gray-600 hover:text-primary py-2 transition-colors">
+                    <i class="fa fa-question-circle mr-1"></i> 帮助
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-8 md:py-12">
+        <!-- 功能切换标签 -->
+        <div class="mb-8 flex flex-wrap justify-center gap-4">
+            <button id="barcode-tab" class="tab-btn bg-primary text-white px-6 py-3 rounded-full font-medium shadow-md btn-hover active">
+                <i class="fa fa-barcode mr-2"></i>69码转条形码
+            </button>
+            <button id="bg-removal-tab" class="tab-btn bg-white text-gray-700 px-6 py-3 rounded-full font-medium shadow-sm btn-hover">
+                <i class="fa fa-magic mr-2"></i>AI抠图工具
+            </button>
+        </div>
+        
+        <!-- 功能内容区域 -->
+        <div class="max-w-4xl mx-auto">
+            <!-- 69码转条形码工具 -->
+            <section id="barcode-section" class="tab-content animate-fade-in">
+                <!-- 条形码生成功能 -->
+                <div class="bg-white rounded-xl p-6 md:p-8 card-shadow">
+                    <h2 class="text-2xl md:text-3xl font-bold mb-6 text-center">69码转条形码工具</h2>
+                    
+                    <div class="mb-6">
+                        <p class="text-gray-600 mb-4">
+                            输入13位69码（中国商品条码前缀），系统将为您生成对应的EAN-13条形码。
+                        </p>
+                        
+                        <div class="flex flex-col md:flex-row gap-4 mb-6">
+                            <div class="flex-grow">
+                                <label for="barcode-input" class="block text-sm font-medium text-gray-700 mb-1">
+                                    13位69码
+                                </label>
+                                <div class="relative">
+                                    <input 
+                                        type="text" 
+                                        id="barcode-input" 
+                                        placeholder="例如：6901234567890" 
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                        maxlength="13"
+                                    >
+                                    <div class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                                        <span id="char-count">0/13</span>
+                                    </div>
+                                </div>
+                                <p id="input-error" class="mt-1 text-sm text-red-500 hidden">
+                                    请输入有效的13位数字
+                                </p>
+                            </div>
+                            
+                            <div class="flex items-end">
+                                <button 
+                                    id="generate-btn" 
+                                    class="bg-primary text-white px-6 py-3 rounded-lg font-medium btn-hover w-full md:w-auto"
+                                    disabled
+                                >
+                                    <i class="fa fa-refresh mr-2"></i>生成条形码
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 条形码设置 -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">宽度</label>
+                                <select id="barcode-width" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus">
+                                    <option value="2">标准</option>
+                                    <option value="1">纤细</option>
+                                    <option value="3">粗壮</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">高度</label>
+                                <select id="barcode-height" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus">
+                                    <option value="100">标准</option>
+                                    <option value="70">较矮</option>
+                                    <option value="150">较高</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">显示文字</label>
+                                <select id="barcode-display-value" class="w-full px-3 py-2 border border-gray-300 rounded-lg input-focus">
+                                    <option value="true">显示</option>
+                                    <option value="false">隐藏</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 条形码预览区域 -->
+                    <div id="barcode-preview-container" class="border-2 border-dashed border-gray-200 rounded-lg p-8 bg-gray-50 flex flex-col items-center justify-center min-h-[200px] mb-6 opacity-50 transition-opacity duration-300">
+                        <i class="fa fa-barcode text-5xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-400 text-center">生成的条形码将显示在这里</p>
+                        <canvas id="barcode-preview" class="my-4 hidden"></canvas>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="flex flex-wrap gap-4 justify-center" id="barcode-actions" style="display: none;">
+                        <button id="download-png" class="bg-secondary text-white px-6 py-3 rounded-lg font-medium btn-hover">
+                            <i class="fa fa-download mr-2"></i>下载PNG
+                        </button>
+                        <button id="download-svg" class="bg-accent text-white px-6 py-3 rounded-lg font-medium btn-hover">
+                            <i class="fa fa-file-image-o mr-2"></i>下载SVG
+                        </button>
+                        <button id="reset-barcode" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-medium btn-hover">
+                            <i class="fa fa-eraser mr-2"></i>重置
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 信息提示卡片 -->
+                <div class="mt-6 bg-blue-50 border border-blue-100 rounded-xl p-5">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fa fa-info-circle text-primary text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-blue-800">关于69码</h3>
+                            <div class="mt-2 text-sm text-blue-700">
+                                <p>69码是EAN-13商品条码中以690-699开头的条形码，代表该商品为中国制造。</p>
+                                <p class="mt-1">EAN-13条形码由13位数字组成，前3位为国家代码，中间4-5位为厂商代码，后5-6位为产品代码，最后1位为校验码。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- AI抠图工具 -->
+            <section id="bg-removal-section" class="tab-content hidden animate-fade-in">
+                <div class="bg-white rounded-xl p-6 md:p-8 card-shadow">
+                    <h2 class="text-2xl md:text-3xl font-bold mb-6 text-center">AI抠图工具</h2>
+                    
+                    <div class="mb-8">
+                        <p class="text-gray-600 mb-6 text-center max-w-2xl mx-auto">
+                            本工具集成了专业的AI抠图服务，可自动去除图片背景，操作简单高效。
+                        </p>
+                        
+                        <!-- 主功能区：跳转至第三方服务 -->
+                        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 md:p-8 mb-8 text-center border border-blue-100">
+                            <div class="mb-6 inline-block">
+                                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                                    <i class="fa fa-magic text-primary text-2xl"></i>
+                                </div>
+                            </div>
+                            
+                            <h3 class="text-xl font-semibold mb-3">AI智能抠图</h3>
+                            <p class="text-gray-600 mb-6 max-w-md mx-auto">
+                                自动识别图片主体，精准去除背景，支持人物、产品、动物等多种场景
+                            </p>
+                            
+                            <!-- 增加了多种跳转方式 -->
+                            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                                <button 
+                                    id="open-ai-bg-removal-direct"
+                                    class="inline-flex items-center bg-primary hover:bg-primary/90 text-white px-8 py-4 rounded-lg font-medium btn-hover text-lg flex-1 sm:flex-none"
+                                >
+                                    <i class="fa fa-external-link mr-2"></i>
+                                    直接跳转
+                                </button>
+                                
+                                <a 
+                                    href="https://zh.bgsub.com/webapp/" 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center justify-center bg-secondary hover:bg-secondary/90 text-white px-8 py-4 rounded-lg font-medium btn-hover text-lg flex-1 sm:flex-none"
+                                >
+                                    <i class="fa fa-link mr-2"></i>
+                                    链接跳转
+                                </a>
+                            </div>
+                            
+                            <!-- 备用链接展示 -->
+                            <div class="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                <p class="text-sm text-gray-600 mb-2">如果以上方式无法跳转，请复制下方链接到浏览器打开：</p>
+                                <div class="flex items-center">
+                                    <input type="text" value="https://zh.bgsub.com/webapp/" readonly 
+                                        class="flex-grow bg-transparent border-none focus:ring-0 text-sm text-gray-700"
+                                        id="fallback-url">
+                                    <button id="copy-fallback-url" class="text-primary hover:text-primary/80 ml-2 transition-colors whitespace-nowrap">
+                                        <i class="fa fa-copy"></i> 复制
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 功能说明 -->
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mb-3">
+                            <i class="fa fa-check text-green-600"></i>
+                        </div>
+                        <h3 class="font-semibold mb-2">精准抠图</h3>
+                        <p class="text-sm text-gray-600">AI智能识别主体轮廓，发丝级精细抠图效果</p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mb-3">
+                            <i class="fa fa-bolt text-blue-600"></i>
+                        </div>
+                        <h3 class="font-semibold mb-2">快速处理</h3>
+                        <p class="text-sm text-gray-600">云端计算，无需等待，即时获取抠图结果</p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mb-3">
+                            <i class="fa fa-lock text-purple-600"></i>
+                        </div>
+                        <h3 class="font-semibold mb-2">隐私保护</h3>
+                        <p class="text-sm text-gray-600">图片仅用于处理，不会存储或用于其他用途</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-gray-400 py-8 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center justify-center md:justify-start">
+                        <i class="fa fa-cogs text-primary text-xl mr-2"></i>
+                        <span class="font-bold text-white">多功能图像工具</span>
+                    </div>
+                    <p class="text-sm mt-2 text-center md:text-left">便捷高效的图像处理解决方案</p>
+                </div>
+                
+                <div class="flex space-x-6">
+                    <a href="#" class="hover:text-primary transition-colors">
+                        <i class="fa fa-question-circle"></i> 帮助中心
+                    </a>
+                    <a href="#" class="hover:text-primary transition-colors">
+                        <i class="fa fa-shield"></i> 隐私政策
+                    </a>
+                    <a href="#" class="hover:text-primary transition-colors">
+                        <i class="fa fa-file-text-o"></i> 使用条款
+                    </a>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-6 pt-6 text-center text-sm">
+                <p>© 2023 多功能图像工具 - 保留所有权利</p>
+                <p class="mt-1">AI抠图功能由 <a href="https://zh.bgsub.com/webapp/" target="_blank" class="text-primary hover:underline">bgsub.com</a> 提供支持</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 通知提示组件 -->
+    <div id="notification" class="fixed bottom-5 right-5 bg-dark text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center z-50">
+        <i id="notification-icon" class="fa fa-check-circle mr-2 text-green-400"></i>
+        <span id="notification-message"></span>
+    </div>
+
+    <!-- JavaScript 代码 -->
+    <script>
+        // 全局变量和DOM元素获取
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const barcodeTab = document.getElementById('barcode-tab');
+        const bgRemovalTab = document.getElementById('bg-removal-tab');
+        const barcodeSection = document.getElementById('barcode-section');
+        const bgRemovalSection = document.getElementById('bg-removal-section');
+        const barcodeInput = document.getElementById('barcode-input');
+        const charCount = document.getElementById('char-count');
+        const generateBtn = document.getElementById('generate-btn');
+        const inputError = document.getElementById('input-error');
+        const barcodePreview = document.getElementById('barcode-preview');
+        const barcodePreviewContainer = document.getElementById('barcode-preview-container');
+        const barcodeActions = document.getElementById('barcode-actions');
+        const downloadPngBtn = document.getElementById('download-png');
+        const downloadSvgBtn = document.getElementById('download-svg');
+        const resetBarcodeBtn = document.getElementById('reset-barcode');
+        const barcodeWidth = document.getElementById('barcode-width');
+        const barcodeHeight = document.getElementById('barcode-height');
+        const barcodeDisplayValue = document.getElementById('barcode-display-value');
+        const notification = document.getElementById('notification');
+        const notificationIcon = document.getElementById('notification-icon');
+        const notificationMessage = document.getElementById('notification-message');
+        const openAiBgRemovalDirectBtn = document.getElementById('open-ai-bg-removal-direct');
+        const fallbackUrlInput = document.getElementById('fallback-url');
+        const copyFallbackUrlBtn = document.getElementById('copy-fallback-url');
+        
+        // 移动端菜单切换
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // 标签页切换
+        barcodeTab.addEventListener('click', () => {
+            switchTab(barcodeTab, bgRemovalTab, barcodeSection, bgRemovalSection);
+        });
+        
+        bgRemovalTab.addEventListener('click', () => {
+            switchTab(bgRemovalTab, barcodeTab, bgRemovalSection, barcodeSection);
+        });
+        
+        function switchTab(activeTab, inactiveTab, activeSection, inactiveSection) {
+            activeTab.classList.add('bg-primary', 'text-white', 'shadow-md');
+            activeTab.classList.remove('bg-white', 'text-gray-700', 'shadow-sm');
+            inactiveTab.classList.add('bg-white', 'text-gray-700', 'shadow-sm');
+            inactiveTab.classList.remove('bg-primary', 'text-white', 'shadow-md');
+            activeSection.classList.remove('hidden');
+            inactiveSection.classList.add('hidden');
+            mobileMenu.classList.add('hidden');
+        }
+        
+        // 条形码生成功能
+        barcodeInput.addEventListener('input', (e) => {
+            const value = e.target.value.replace(/[^0-9]/g, '');
+            e.target.value = value;
+            charCount.textContent = `${value.length}/13`;
+            
+            if (value.length === 13) {
+                generateBtn.disabled = false;
+                inputError.classList.add('hidden');
+                generateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                generateBtn.classList.add('hover:bg-primary/90');
+            } else {
+                generateBtn.disabled = true;
+                generateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                generateBtn.classList.remove('hover:bg-primary/90');
+                
+                if (value.length > 0 && value.length !== 13) {
+                    inputError.classList.remove('hidden');
+                } else {
+                    inputError.classList.add('hidden');
+                }
+            }
+        });
+        
+        generateBtn.addEventListener('click', () => {
+            const code = barcodeInput.value.trim();
+            barcodePreview.getContext('2d').clearRect(0, 0, barcodePreview.width, barcodePreview.height);
+            
+            JsBarcode(barcodePreview, code, {
+                format: "EAN13",
+                width: parseInt(barcodeWidth.value),
+                height: parseInt(barcodeHeight.value),
+                displayValue: barcodeDisplayValue.value === 'true',
+                margin: 10,
+                fontSize: 16,
+                textPosition: "bottom"
+            });
+            
+            barcodePreview.classList.remove('hidden');
+            barcodePreviewContainer.classList.remove('opacity-50');
+            barcodeActions.style.display = 'flex';
+            showNotification('条形码生成成功！', 'success');
+        });
+        
+        downloadPngBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `barcode-${barcodeInput.value}.png`;
+            link.href = barcodePreview.toDataURL('image/png');
+            link.click();
+            showNotification('PNG图片已下载', 'success');
+        });
+        
+        downloadSvgBtn.addEventListener('click', () => {
+            const svgElement = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            JsBarcode(svgElement, barcodeInput.value, {
+                format: "EAN13",
+                width: parseInt(barcodeWidth.value),
+                height: parseInt(barcodeHeight.value),
+                displayValue: barcodeDisplayValue.value === 'true',
+                margin: 10,
+                fontSize: 16,
+                textPosition: "bottom"
+            });
+            
+            const svgData = new XMLSerializer().serializeToString(svgElement);
+            const blob = new Blob([svgData], {type: "image/svg+xml"});
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.download = `barcode-${barcodeInput.value}.svg`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+            showNotification('SVG图片已下载', 'success');
+        });
+        
+        resetBarcodeBtn.addEventListener('click', () => {
+            barcodeInput.value = '';
+            charCount.textContent = '0/13';
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            generateBtn.classList.remove('hover:bg-primary/90');
+            inputError.classList.add('hidden');
+            barcodePreview.getContext('2d').clearRect(0, 0, barcodePreview.width, barcodePreview.height);
+            barcodePreview.classList.add('hidden');
+            barcodePreviewContainer.classList.add('opacity-50');
+            barcodeActions.style.display = 'none';
+        });
+        
+        // 通知提示功能
+        function showNotification(message, type = 'info') {
+            notificationMessage.textContent = message;
+            
+            if (type === 'success') {
+                notificationIcon.className = 'fa fa-check-circle mr-2 text-green-400';
+            } else if (type === 'error') {
+                notificationIcon.className = 'fa fa-exclamation-circle mr-2 text-red-400';
+            } else {
+                notificationIcon.className = 'fa fa-info-circle mr-2 text-blue-400';
+            }
+            
+            notification.classList.remove('translate-y-20', 'opacity-0');
+            notification.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                notification.classList.remove('translate-y-0', 'opacity-100');
+                notification.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+        
+        // 滚动时导航栏样式变化
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('header');
+            if (window.scrollY > 10) {
+                header.classList.add('py-2', 'shadow');
+                header.classList.remove('py-4', 'shadow-sm');
+            } else {
+                header.classList.add('py-4', 'shadow-sm');
+                header.classList.remove('py-2', 'shadow');
+            }
+        });
+        
+        // 优化的跳转逻辑 - 解决被浏览器阻止的问题
+        openAiBgRemovalDirectBtn.addEventListener('click', () => {
+            // 方法1: 直接尝试打开窗口
+            let popupWindow = window.open('https://zh.bgsub.com/webapp/', '_blank');
+            
+            // 检查窗口是否被阻止
+            if (!popupWindow || popupWindow.closed || typeof popupWindow.closed === 'undefined') {
+                // 方法2: 使用延迟打开，降低被拦截概率
+                setTimeout(() => {
+                    popupWindow = window.open('https://zh.bgsub.com/webapp/', '_blank');
+                    
+                    if (!popupWindow || popupWindow.closed) {
+                        // 方法3: 如果仍然被阻止，引导用户手动操作
+                        showNotification('跳转被浏览器阻止，请使用链接跳转或复制链接手动打开', 'error');
+                        // 自动选中备用链接，方便用户复制
+                        fallbackUrlInput.select();
+                    }
+                }, 100);
+            }
+        });
+        
+        // 复制备用链接功能
+        copyFallbackUrlBtn.addEventListener('click', () => {
+            fallbackUrlInput.select();
+            document.execCommand('copy');
+            showNotification('链接已复制到剪贴板，请粘贴到浏览器地址栏打开', 'success');
+        });
+    </script>
+</body>
+</html>
